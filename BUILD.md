@@ -29,7 +29,7 @@
 ### 1. Clone the Repository
 
 ```bash
-git clone https://github.com/yourusername/AI_ANC_Phone.git
+git clone https://github.com/anubhavaanand/AI_ANC_Phone.git
 cd AI_ANC_Phone
 ```
 
@@ -39,7 +39,7 @@ The RNNoise library should already be included, but if missing:
 
 ```bash
 cd app/src/main/cpp
-git clone https://github.com/xiph/rnnoise.git
+git clone --branch v0.1.1 --depth 1 https://github.com/xiph/rnnoise.git
 cd ../../../
 ```
 
@@ -239,7 +239,7 @@ ndk.dir=/path/to/Android/sdk/ndk/25.0.8775105
 **Solution**:
 ```bash
 cd app/src/main/cpp
-git clone https://github.com/xiph/rnnoise.git
+git clone --branch v0.1.1 --depth 1 https://github.com/xiph/rnnoise.git
 ```
 
 #### 3. CMake version mismatch
@@ -277,31 +277,6 @@ externalNativeBuild {
 - Battery optimization disabled for app
 - Auto-start permission granted (Xiaomi, Oppo)
 - Foreground service notification visible
-
-## Continuous Integration (Future)
-
-### GitHub Actions Example
-
-```yaml
-name: Android CI
-
-on: [push, pull_request]
-
-jobs:
-  build:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v3
-      - name: Set up JDK 17
-        uses: actions/setup-java@v3
-        with:
-          java-version: '17'
-          distribution: 'temurin'
-      - name: Setup Android SDK
-        uses: android-actions/setup-android@v2
-      - name: Build with Gradle
-        run: ./gradlew assembleDebug
-```
 
 ## Deployment
 

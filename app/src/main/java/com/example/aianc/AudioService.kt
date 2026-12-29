@@ -12,7 +12,9 @@ import androidx.core.app.NotificationCompat
 import kotlin.concurrent.thread
 
 class AudioService : Service() {
+    @Volatile
     private var isRunning = false
+    @Volatile
     private var monitorMode = false
     private var rnNoise: RNNoise? = null
     private var audioRecord: AudioRecord? = null
@@ -26,22 +28,47 @@ class AudioService : Service() {
 
     override fun onCreate() {
         super.onCreate()
+        started = true
         createNotificationChannel()
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        // Entering the foreground is idempotent and must happen before any early return.
+        // A service started with startForegroundService() has a few seconds to call
+        // startForeground(); otherwise the system kills it with
+        // ForegroundServiceDidNotStartInTimeException. Handling ACTION_STOP first would
+        // break that contract, so every delivered intent enters the foreground first (#5).
+        if (!enterForeground()) {
+            stopSelf()
+            return START_NOT_STICKY
+        }
+
         if (intent?.action == ACTION_STOP) {
             stopService()
             return START_NOT_STICKY
         }
 
-        monitorMode = intent?.getBooleanExtra(EXTRA_MONITOR_MODE, false) ?: false
-        startForegroundService()
+        val newMonitorMode = intent?.getBooleanExtra(EXTRA_MONITOR_MODE, false) ?: false
+        monitorMode = newMonitorMode
+
+        // Handle monitor mode changes while pipeline is running
+        if (isRunning && audioTrack != null) {
+            if (newMonitorMode && audioTrack?.playState != AudioTrack.PLAYSTATE_PLAYING) {
+                audioTrack?.play()
+            } else if (!newMonitorMode && audioTrack?.playState == AudioTrack.PLAYSTATE_PLAYING) {
+                // pause() is safe while the audio thread may be mid-write()
+                // (write() on a PAUSED track still buffers); flush() is NOT:
+                // it is unspecified against a concurrent WRITE_BLOCKING write.
+                // The loop's monitorMode gate already stops new writes.
+                audioTrack?.pause()
+            }
+        }
+        
         startAudioPipeline()
         return START_STICKY
     }
 
-    private fun startForegroundService() {
+    private fun enterForeground(): Boolean {
         val stopIntent = Intent(this, AudioService::class.java).apply {
             action = ACTION_STOP
         }
@@ -56,10 +83,18 @@ class AudioService : Service() {
             .setCategory(NotificationCompat.CATEGORY_SERVICE)
             .build()
 
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            startForeground(NOTIFICATION_ID, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE)
-        } else {
-            startForeground(NOTIFICATION_ID, notification)
+        return try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                startForeground(NOTIFICATION_ID, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE)
+            } else {
+                startForeground(NOTIFICATION_ID, notification)
+            }
+            true
+        } catch (e: Exception) {
+            // Failing to enter the foreground is fatal for a microphone service:
+            // Android 14 rejects microphone foreground starts from the background.
+            Log.e(TAG, "Unable to enter the foreground; stopping service", e)
+            false
         }
     }
 
@@ -163,6 +198,7 @@ class AudioService : Service() {
     }
 
     override fun onDestroy() {
+        started = false
         isRunning = false
         cleanupResources()
         super.onDestroy()
@@ -176,5 +212,10 @@ class AudioService : Service() {
         private const val NOTIFICATION_ID = 1
         const val ACTION_STOP = "STOP"
         const val EXTRA_MONITOR_MODE = "monitor_mode"
+
+        @Volatile
+        private var started = false
+
+        fun isServiceRunning(): Boolean = started
     }
 }

@@ -1,32 +1,15 @@
-# Add project specific ProGuard rules here.
-# You can control the set of applied configuration files using the
-# proguardFiles setting in build.gradle.
+# R8 / ProGuard rules for the release build.
 #
-# For more details, see
-#   http://developer.android.com/guide/developing/tools/proguard.html
+# The RNNoise bridge uses JNI: the Kotlin `external` methods in
+# com.example.aianc.RNNoise are bound by symbol name to
+# Java_com_example_aianc_RNNoise_create,
+# Java_com_example_aianc_RNNoise_destroy and
+# Java_com_example_aianc_RNNoise_processFrame in libaianc.so
+# (app/src/main/cpp/native-lib.cpp). Both the class name and the
+# native method names are part of those symbols: R8 must neither
+# rename nor remove them, or JNI lookup fails at runtime with
+# UnsatisfiedLinkError.
 
-# If your project uses WebView with JS, uncomment the following
-# and specify the fully qualified class name to the JavaScript interface
-# class:
-#-keepclassmembers class fqcn.of.javascript.interface.for.webview {
-#   public *;
-#}
-
-# Uncomment this to preserve the line number information for
-# debugging stack traces.
-#-keepattributes SourceFile,LineNumberTable
-
-# If you keep the line number information, uncomment this to
-# hide the original source file name.
-#-renamesourcefileattribute SourceFile
-
-# Keep native methods
--keepclasseswithmembernames class * {
-    native <methods>;
-}
-
-# Keep RNNoise JNI interface
--keep class com.example.aianc.RNNoise { *; }
--keepclassmembers class com.example.aianc.RNNoise {
+-keep class com.example.aianc.RNNoise {
     native <methods>;
 }

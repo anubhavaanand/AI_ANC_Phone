@@ -1,7 +1,6 @@
 package com.example.aianc
 
 import android.Manifest
-import android.app.ActivityManager
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -62,10 +61,7 @@ class MainActivity : AppCompatActivity() {
             
             // If service is running, restart it with new mode
             if (isServiceRunning()) {
-                stopAudioService()
-                android.os.Handler(mainLooper).postDelayed({
-                    startAudioService()
-                }, 500)
+                startAudioService()
             }
         }
 
@@ -100,14 +96,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun isServiceRunning(): Boolean {
-        val manager = getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager
-        @Suppress("DEPRECATION")
-        for (service in manager.getRunningServices(Integer.MAX_VALUE)) {
-            if (AudioService::class.java.name == service.service.className) {
-                return true
-            }
-        }
-        return false
+        return AudioService.isServiceRunning()
     }
 
     private fun startAudioService() {
@@ -127,14 +116,11 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun stopAudioService() {
-        val intent = Intent(this, AudioService::class.java).apply {
-            action = AudioService.ACTION_STOP
-        }
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            startForegroundService(intent)
-        } else {
-            startService(intent)
-        }
+        // Plain stopService(): the ACTION_STOP path does not need the
+        // startForegroundService() contract, and starting a service just to stop it
+        // can crash with ForegroundServiceDidNotStartInTimeException if the service
+        // no longer reaches startForeground() in time (#5).
+        stopService(Intent(this, AudioService::class.java))
         Toast.makeText(this, "AI Noise Cancellation Stopped", Toast.LENGTH_SHORT).show()
         updateUI()
     }

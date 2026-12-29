@@ -96,7 +96,7 @@ Bluetooth output
 - Frame Size: 480 samples (10ms @ 48kHz)
 - Audio Format: PCM Float
 - Channel: Mono
-- Buffer Strategy: Double buffering for low latency
+- Buffer Strategy: Single buffer, single-threaded processing loop
 
 ### 3. RNNoise JNI Wrapper
 
@@ -260,6 +260,8 @@ thread {
 - Single core: 6-10% (Snapdragon 888)
 - Primarily in native processing
 - Frame processing: ~0.5-0.8ms
+
+*Note: Performance values in this section (latency budget, memory usage, CPU usage) are engineering estimates and targets pending measurement (tracking in issue #18).*
 
 ## Security & Privacy
 
