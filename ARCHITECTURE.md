@@ -139,7 +139,7 @@ rnnoise_destroy(st);
 - Architecture: Recurrent Neural Network
 - Input: 480 samples @ 48kHz (10ms)
 - Output: Denoised audio + VAD probability
-- Latency: <1ms per frame
+- Latency: <1ms per frame (design target, not yet measured)
 
 **Files Used**:
 - `denoise.c`: Main denoising logic
@@ -237,9 +237,11 @@ thread {
 
 ## Performance Characteristics
 
-### Latency Budget
+### Latency Budget (phone-local path only — targets, not measured)
 
-| Component | Latency |
+The budget below covers mic → RNNoise → AudioTrack on the phone. Bluetooth output (A2DP/SBC or SCO) adds its own codec and radio latency on top — typically one to two hundred milliseconds — which this budget does not include.
+
+| Component | Latency (estimate) |
 |-----------|---------|
 | AudioRecord capture | 10-15ms |
 | Buffer transfer | 1-2ms |
@@ -252,16 +254,16 @@ thread {
 
 - RNNoise state: ~500KB
 - Audio buffers: 480 × 4 bytes × 2 = ~4KB
-- Heap: <80MB
+- Heap: <80MB target (unmeasured)
 - Native: <2MB
 
 ### CPU Usage
 
-- Single core: 6-10% (Snapdragon 888)
+- Single core: 6-10% on a Snapdragon 888 (target, unmeasured)
 - Primarily in native processing
-- Frame processing: ~0.5-0.8ms
+- Frame processing: ~0.5-0.8ms (target, unmeasured)
 
-*Note: Performance values in this section (latency budget, memory usage, CPU usage) are engineering estimates and targets pending measurement (tracking in issue #18).*
+*Note: Performance values in this section (latency budget, memory usage, CPU usage) are engineering estimates and targets pending measurement. No benchmark harness or methodology exists in the repo yet; see issue #18.*
 
 ## Security & Privacy
 

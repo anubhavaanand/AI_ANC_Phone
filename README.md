@@ -39,11 +39,11 @@ Bluetooth Earbuds + Hardware ANC
 ## ✨ Key Features
 
 ✅ **Universal Compatibility**: Works with any Bluetooth earbuds (AirPods, Sony, Samsung, etc.)  
-✅ **24/7 Operation**: Survives app backgrounding, screen-off, and phone reboots (auto-start on reboot is broken on Android 14+; see issue #6)  
+✅ **Background Operation**: Keeps running with the screen off as a foreground service. After a reboot, Android 14+ blocks starting a microphone foreground service from `BOOT_COMPLETED`; the app then posts a tap-to-start notification instead of auto-starting (see issue #6)  
 ✅ **Privacy-First**: 100% on-device processing, zero cloud dependency  
-✅ **Battery-Optimized**: Respects Android Doze mode and battery saver constraints  
-✅ **Low Latency**: End-to-end processing <50ms target (acceptable for voice calls)  
-✅ **Lightweight**: 38KB AI model, <10% CPU usage on mid-range phones (target)  
+✅ **Battery-Optimized**: Runs as a foreground service with no wake lock; long-run battery drain is not yet measured  
+✅ **Low Latency**: Design target <50ms on the phone-local path (mic → RNNoise → AudioTrack); Bluetooth output adds its own codec and radio latency, which is not included  
+✅ **Lightweight**: 38KB AI model, CPU usage target <10% on a mid-range phone (unmeasured)  
 
 ## 🎯 Implementation Highlights
 
@@ -57,13 +57,13 @@ We use Android's `AudioRecord` API to capture microphone audio at 48kHz sample r
 
 ### Auto-Start & Persistence
 
-A `BOOT_COMPLETED` broadcast receiver automatically restarts the service after phone reboots (user-configurable; broken on Android 14+ — see issue #6). The service is configured with `START_STICKY` flag to ensure Android OS restarts it if killed due to memory pressure.
+A `BOOT_COMPLETED` broadcast receiver tries to restart the service after a reboot when the user enables "Auto-start on Boot". On Android 14+ the platform forbids starting a `FOREGROUND_SERVICE_MICROPHONE` service from `BOOT_COMPLETED`, so the receiver catches the failure and posts a tap-to-restart notification instead (issue #6). On older versions the start is attempted directly. The service is configured with `START_STICKY` so the OS may restart it if it is killed; Android may still impose background-start restrictions when it does, and vendor battery savers can stop it outright — allow the app to run unrestricted battery if it stops.
 
 ## 🎯 Performance Targets (not yet benchmarked)
 
 | Metric | Value |
 |--------|-------|
-| **Latency** | 35-50ms end-to-end (target) |
+| **Latency** | 35-50ms target, phone-local path only (Bluetooth output not included) |
 | **CPU Usage** | 6-10% (Snapdragon 888 equivalent) (target) |
 | **Battery Impact** | 5-15% additional drain per hour (target) |
 | **Model Size** | 38KB (RNNoise) |
@@ -116,8 +116,8 @@ cd ../../../
 
 ## 🛠️ Technical Challenges Solved
 
-1. **Low-Latency Processing**: Target <50ms by optimizing buffer sizes and using native C++ for RNNoise
-2. **Battery Efficiency**: Implemented Doze-aware scheduling and minimal wake-lock usage
+1. **Low-Latency Processing**: Target <50ms on the phone-local path (mic → RNNoise → AudioTrack) by keeping frames at 480 samples and processing in native C++ — not measured yet, and Bluetooth output latency is additional
+2. **Battery Efficiency**: Runs as a plain foreground service with no wake lock and no polling loop; long-run drain is unmeasured
 3. **JNI Integration**: Created efficient float array passing between Kotlin and C++
 4. **Service Persistence**: Used foreground service with proper type declaration for Android 14+ compliance
 

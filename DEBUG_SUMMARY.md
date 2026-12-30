@@ -119,10 +119,10 @@ This document summarizes the debugging process and fixes applied to the AI ANC P
 
 ### Key Features:
 - Real-time AI noise cancellation using RNNoise
-- 24/7 foreground service operation
+- 24/7 foreground service operation (auto-start on boot degrades to a notification on Android 14+, see #6)
 - Monitor mode toggle (OFF by default to prevent feedback)
 - Auto-start on boot (user-configurable)
-- Low-latency audio processing (<50ms)
+- Low-latency audio processing (<50ms target on the phone-local path; not measured, Bluetooth output latency excluded)
 
 ---
 
