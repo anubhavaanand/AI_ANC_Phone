@@ -41,7 +41,7 @@ On first launch, the app will request:
 
 ### Optional: Enable Auto-Start
 
-Toggle **"Auto-start on Boot"** to automatically start AI ANC when your phone boots up.
+Toggle **"Auto-start on Boot"** to start AI ANC when your phone boots up. On Android 14+ the system blocks starting a microphone foreground service from boot, so the app instead posts a notification you tap to start it (see issue #6).
 
 ---
 
@@ -168,7 +168,7 @@ git clone --branch v0.1.1 --depth 1 https://github.com/xiph/rnnoise.git
 
 ### Battery Optimization
 
-- **Typical drain**: 5-15% per hour
+- **Drain**: Not yet measured — check Settings → Battery → App usage after a session
 - **Reduce drain**: Lower phone volume, disable unused features
 - **Monitor**: Settings → Battery → App usage
 
@@ -180,11 +180,11 @@ git clone --branch v0.1.1 --depth 1 https://github.com/xiph/rnnoise.git
 |---------|--------|
 | Real-time AI noise suppression | ✅ Working |
 | Universal Bluetooth compatibility | ✅ Working |
-| 24/7 background operation | ✅ Working |
-| Auto-start on boot | ✅ Working |
-| Low latency (<50ms) | ✅ Working |
+| Background operation (screen off) | ✅ Working |
+| Auto-start on boot | ⚠️ Attempted; Android 14+ falls back to a tap-to-start notification (#6) |
+| Low latency (<50ms) | ⏳ Target, not measured (phone-local path; Bluetooth output adds its own latency) |
 | Privacy-first (on-device) | ✅ Working |
-| Battery optimized | ✅ Working |
+| Battery optimized | ⏳ Drain not measured |
 
 ---
 

@@ -15,6 +15,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Pinned the RNNoise clone to v0.1.1 in all local build docs — v0.2+ removed `rnn_data.c`, which the CMake build requires (#14)
 - Replaced the placeholder `yourusername` repository URL with the real repo in README, BUILD and QUICKSTART (#17)
 - Corrected the ARCHITECTURE.md buffer-strategy description to match the actual single-buffer, single-threaded implementation (partial, #18)
+- Scoped the latency claim to the phone-local path (Bluetooth output latency is excluded) and marked latency, CPU, battery and heap figures as unmeasured targets in README, ARCHITECTURE and CHANGELOG (#18)
+- Reworded the reboot/24-7 claim: on Android 14+ the `BOOT_COMPLETED` receiver falls back to a tap-to-start notification because the platform blocks starting a microphone foreground service from boot (#18)
+- Removed the unverified "Doze-aware scheduling and minimal wake-lock usage" claim — the service takes no wake lock (#18)
 
 ### Added
 - Robolectric unit tests for `BootReceiver` auto-start behavior (enabled / disabled / non-boot intent / default-off) (#19)
@@ -27,8 +30,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 #### Core Features
 - Real-time AI noise suppression using RNNoise model
 - Foreground service with `FOREGROUND_SERVICE_MICROPHONE` type
-- Low-latency audio pipeline (<50ms end-to-end)
-- 24/7 operation support with screen-off handling
+- Low-latency audio pipeline (<50ms target on the phone-local path; Bluetooth output latency excluded)
+- 24/7 operation support with screen-off handling (Android 14+ blocks boot-time start of a microphone foreground service; the app then posts a tap-to-start notification — see #6)
 - Universal Bluetooth earbud compatibility
 
 #### User Interface
@@ -70,8 +73,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **AI Model**: RNNoise (38KB)
 - **Sample Rate**: 48kHz
 - **Frame Size**: 480 samples (10ms)
-- **Latency**: 35-50ms
-- **CPU Usage**: 6-10% (mid-range devices)
+- **Latency**: 35-50ms target (phone-local path only — Bluetooth output excluded)
+- **CPU Usage**: 6-10% (mid-range devices) — target, unmeasured
 
 ### Dependencies
 
